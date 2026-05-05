@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pharma Expert Assistant vocal avec Gemini 2.5">
+  <meta name="theme-color" content="#2E7D32">
+  <title>PHARMA EXPERT ASSISTANT</title>
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg-primary: #0D1F0D;
+      --bg-secondary: #1B3A1B;
+      --bg-tertiary: #2E5A2E;
+      --accent-green: #43A047;
+      --accent-green-light: #66BB6A;
+      --accent-green-dark: #1B5E20;
+      --accent-blue: #1976D2;
+      --accent-blue-light: #42A5F5;
+      --accent-red: #D32F2F;
+      --accent-orange: #E65100;
+      --accent-purple: #7B1FA2;
+      --accent-teal: #00695C;
+      --text-primary: #E8F5E9;
+      --text-secondary: #A5D6A7;
+      --text-muted: #66BB6A;
+      --border-color: rgba(46, 125, 50, 0.3);
+      --glass-bg: rgba(13, 31, 13, 0.6);
+      --glass-border: rgba(46, 125, 50, 0.25);
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* === SIDEBAR === */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0;
+      width: 64px; background: rgba(10, 20, 10, 0.95);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 1rem 0; z-index: 100; gap: 0.25rem;
+      backdrop-filter: blur(16px);
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .sidebar:hover { width: 200px; }
+    .sidebar:hover .nav-label { opacity: 1; width: auto; margin-left: 0.75rem; }
+    .sidebar:hover .nav-btn { justify-content: flex-start; padding-left: 1rem; }
+    
+    .sidebar-logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent-green-dark), var(--accent-green));
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.9rem; color: white; margin-bottom: 1rem;
+      flex-shrink: 0; overflow: hidden; position: relative;
+    }
+    
+    .sidebar-logo::after {
+      content: ''; position: absolute; top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.15) 50%, transparent 60%);
+      animation: logo-shine 3s infinite;
+    }
+    
+    @keyframes logo-shine {
+      0% { transform: translateX(-100%) rotate(45deg); }
+      100% { transform: translateX(100%) rotate(45deg); }
+    }
+    
+    .nav-btn {
+      width: calc(100% - 8px); display: flex; align-items: center;
+      justify-content: center; gap: 0; padding: 0.6rem;
+      border: none; border-radius: 0.6rem; background: transparent;
+      color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+      font-size: 0.75rem; white-space: nowrap; overflow: hidden;
+      font-family: inherit;
+    }
+    
+    .nav-btn:hover { background: rgba(46, 125, 50, 0.2); color: var(--text-primary); }
+    .nav-btn.active { background: rgba(46, 125, 50, 0.3); color: var(--accent-green-light); border: 1px solid rgba(46, 125, 50, 0.4); }
+    .nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .nav-label { opacity: 0; width: 0; overflow: hidden; transition: all 0.3s; font-size: 0.75rem; }
+    
+    .nav-divider { width: 80%; height: 1px; background: var(--border-color); margin: 0.5rem 0; }
+    
+    .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: 100%; padding: 0 4px; }
+    
+    /* === MAIN LAYOUT === */
+    .main-wrapper {
+      margin-left: 64px; min-height: 100vh;
+      background: linear-gradient(160deg, #0D1F0D 0%, #152A15 30%, #1B3A1B 60%, #2E5A2E 100%);
+    }
+    
+    .container {
+      max-width: 1400px; margin: 0 auto; padding: 1rem;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.75rem 0; margin-bottom: 0.75rem; position: relative;
+    }
+    
+    .logo-container { display: flex; align-items: center; gap: 1rem; }
+    
+    .pharma-logo {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent-green-dark), var(--accent-green));
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.3rem; color: white;
+      box-shadow: 0 4px 16px rgba(46, 125, 50, 0.4);
+      position: relative; overflow: hidden;
+    }
+    
+    h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+    h1 .pharma { background: linear-gradient(to right, #66BB6A, #43A047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    h1 .expert { background: linear-gradient(to right, #1976D2, #42A5F5, #90CAF9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    h1 .assistant { color: #81C784; -webkit-text-fill-color: #81C784; }
+    .subtitle { color: var(--accent-green); font-size: 0.72rem; letter-spacing: 0.03em; opacity: 0.6; }
+    
+    .header-right { display: flex; align-items: center; gap: 0.75rem; }
+    
+    .status-indicator {
+      display: flex; align-items: center; gap: 0.6rem;
+      background: rgba(27, 94, 32, 0.3); padding: 0.4rem 0.9rem;
+      border-radius: 2rem; border: 1px solid var(--border-color);
+    }
+    
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #475569; transition: all 0.3s;
+    }
+    
+    .status-dot.active {
+      background: var(--accent-green-light);
+      box-shadow: 0 0 12px rgba(102, 187, 106, 0.6);
+      animation: pulse 2s infinite;
+    }
+    
+    .status-text { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-family: monospace; }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(102, 187, 106, 0.6); }
+      50% { opacity: 0.6; box-shadow: 0 0 6px rgba(102, 187, 106, 0.3); }
+    }
+    
+    .header-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--accent-green-dark), #388E3C);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; border: 1px solid rgba(102, 187, 106, 0.3);
+      animation: icon-float 4s ease-in-out infinite;
+      cursor: default;
+    }
+    
+    @keyframes icon-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    
+    .tools-display {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+      margin-bottom: 0.75rem; min-height: 1.5rem;
+    }
+    
+    .tool-card {
+      background: rgba(27, 94, 32, 0.5); border: 1px solid rgba(46, 125, 50, 0.4);
+      padding: 0.3rem 0.7rem; border-radius: 2rem;
+      display: flex; align-items: center; gap: 0.35rem;
+      font-size: 0.75rem; backdrop-filter: blur(10px);
+      animation: tool-in 0.3s ease;
+    }
+    
+    @keyframes tool-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    .tool-card.medication { border-color: var(--accent-green); }
+    .tool-card.interaction { background: rgba(211, 47, 47, 0.25); border-color: var(--accent-red); }
+    .tool-card.stock { background: rgba(25, 118, 210, 0.25); border-color: var(--accent-blue); }
+    .tool-card.prescription { background: rgba(123, 31, 162, 0.25); border-color: var(--accent-purple); }
+    .tool-card.calculator { background: rgba(0, 105, 92, 0.3); border-color: var(--accent-teal); }
+    .tool-card.allergy { background: rgba(230, 81, 0, 0.25); border-color: var(--accent-orange); }
+    .tool-close { margin-left: 0.2rem; cursor: pointer; color: #64748b; transition: color 0.2s; font-size: 0.9rem; line-height: 1; }
+    .tool-close:hover { color: #ef4444; }
+    
+    main { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; }
+    
+    @media (min-width: 900px) { main { flex-direction: row; } }
+    
+    .video-section { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+    
+    .camera-wrapper { position: relative; width: 100%; max-width: 640px; }
+    
+    .video-container {
+      position: relative; width: 100%; aspect-ratio: 4/3;
+      border-radius: 1.2rem; overflow: hidden;
+      border: 2px solid rgba(46, 125, 50, 0.3);
+      background: #0A1A0A;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .video-container.active {
+      border-color: rgba(46, 125, 50, 0.7);
+      box-shadow: 0 0 40px rgba(46, 125, 50, 0.15), inset 0 0 40px rgba(46, 125, 50, 0.03);
+    }
+    
+    .video-container.scanning {
+      border-color: rgba(25, 118, 210, 0.7);
+      box-shadow: 0 0 40px rgba(25, 118, 210, 0.15);
+    }
+    
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    
+    .scan-line {
+      position: absolute; left: 10%; right: 10%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue-light), transparent);
+      top: 0; animation: scan-sweep 2s ease-in-out infinite;
+      opacity: 0; z-index: 5; pointer-events: none;
+    }
+    
+    .scanning .scan-line { opacity: 1; }
+    
+    @keyframes scan-sweep {
+      0% { top: 10%; }
+      50% { top: 85%; }
+      100% { top: 10%; }
+    }
+    
+    .video-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--accent-green-light); text-align: center; padding: 2rem;
+      background: rgba(10, 26, 10, 0.85); transition: opacity 0.4s;
+    }
+    
+    .video-overlay .camera-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5; }
+    .video-overlay p { font-size: 0.85rem; max-width: 280px; line-height: 1.5; }
+    
+    .visualizer {
+      position: absolute; bottom: 0.75rem; right: 0.75rem;
+      width: 60px; height: 60px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    
+    .visualizer-core {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(46, 125, 50, 0.7); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.4s;
+    }
+    
+    .visualizer-core.speaking { background: rgba(25, 118, 210, 0.85); animation: scale-pulse 0.8s infinite; }
+    .visualizer-core.listening { background: rgba(46, 125, 50, 0.85); box-shadow: 0 0 20px rgba(46, 125, 50, 0.4); }
+    
+    @keyframes scale-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    .visualizer svg { width: 18px; height: 18px; color: white; }
+    
+    .camera-button-area {
+      position: absolute; bottom: 0.75rem; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; gap: 0.5rem; justify-content: center;
+    }
+    
+    .control-btn {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      padding: 0.6rem 1.5rem; border: none; border-radius: 3rem;
+      font-weight: 700; font-size: 0.8rem; cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      letter-spacing: 0.02em; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+      position: relative; overflow: hidden; backdrop-filter: blur(12px);
+      font-family: inherit;
+    }
+    
+    .control-btn::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+      transition: left 0.5s;
+    }
+    .control-btn:hover::before { left: 100%; }
+    .control-btn:active { transform: scale(0.96); }
+    
+    .control-btn.start {
+      background: linear-gradient(135deg, rgba(46, 125, 50, 0.9), rgba(67, 160, 71, 0.9));
+      color: white; box-shadow: 0 6px 24px rgba(46, 125, 50, 0.4);
+    }
+    .control-btn.start:hover { box-shadow: 0 10px 32px rgba(46, 125, 50, 0.5); transform: translateY(-2px); }
+    
+    .control-btn.stop {
+      background: linear-gradient(135deg, rgba(211, 47, 47, 0.9), rgba(239, 83, 80, 0.9));
+      color: white; box-shadow: 0 6px 24px rgba(211, 47, 47, 0.4);
+    }
+    .control-btn.stop:hover { box-shadow: 0 10px 32px rgba(211, 47, 47, 0.5); transform: translateY(-2px); }
+    
+    .control-btn.scan {
+      background: linear-gradient(135deg, rgba(25, 118, 210, 0.9), rgba(66, 165, 245, 0.9));
+      color: white; box-shadow: 0 6px 24px rgba(25, 118, 210, 0.4);
+    }
+    .control-btn.scan:hover { box-shadow: 0 10px 32px rgba(25, 118, 210, 0.5); transform: translateY(-2px); }
+    
+    .control-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    .control-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    
+    .status-message { min-height: 1.2rem; text-align: center; font-weight: 500; font-size: 0.8rem; margin-top: 0.3rem; }
+    .status-message.listening { color: var(--accent-green-light); }
+    .status-message.speaking { color: var(--accent-blue-light); }
+    .status-message.connecting { color: #A5D6A7; }
+    .status-message.error { color: #f87171; }
+    .status-message.scanning { color: var(--accent-blue-light); }
+    
+    /* === RIGHT PANEL === */
+    .right-panel { width: 100%; max-height: 500px; }
+    @media (min-width: 900px) { .right-panel { width: 380px; max-height: none; } }
+    
+    .panel-container {
+      background: var(--glass-bg); backdrop-filter: blur(16px);
+      border-radius: 1rem; border: 1px solid var(--glass-border);
+      padding: 1rem; height: 100%; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 0.6rem;
+    }
+    
+    /* === TABS === */
+    .panel-tabs {
+      display: flex; gap: 0.25rem; padding: 0.25rem;
+      background: rgba(13, 31, 13, 0.5); border-radius: 0.75rem;
+      border: 1px solid var(--glass-border);
+    }
+    
+    .panel-tab {
+      flex: 1; padding: 0.4rem 0.3rem; border: none; border-radius: 0.5rem;
+      background: transparent; color: var(--text-muted); font-size: 0.65rem;
+      cursor: pointer; transition: all 0.2s; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+      font-weight: 600;
+    }
+    
+    .panel-tab:hover { background: rgba(46, 125, 50, 0.15); color: var(--text-primary); }
+    .panel-tab.active { background: rgba(46, 125, 50, 0.25); color: var(--accent-green-light); border: 1px solid rgba(46, 125, 50, 0.3); }
+    .panel-tab svg { width: 16px; height: 16px; }
+    
+    .tab-content { display: none; flex-direction: column; gap: 0.5rem; flex: 1; overflow-y: auto; }
+    .tab-content.active { display: flex; }
+    
+    /* === TRANSCRIPTION === */
+    .transcription-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border);
+    }
+    
+    .transcription-header h3 { color: var(--accent-blue-light); font-size: 0.8rem; margin: 0; }
+    
+    .transcription-actions { display: flex; gap: 0.3rem; }
+    
+    .action-btn {
+      background: rgba(27, 94, 32, 0.4); border: 1px solid rgba(46, 125, 50, 0.3);
+      color: var(--text-muted); border-radius: 0.5rem; padding: 0.3rem 0.5rem;
+      font-size: 0.65rem; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; gap: 0.25rem; font-family: inherit;
+    }
+    
+    .action-btn:hover { background: rgba(46, 125, 50, 0.25); color: white; border-color: var(--accent-green); }
+    .action-btn.delete:hover { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #f87171; }
+    .action-btn.copied { background: rgba(102, 187, 106, 0.15); border-color: var(--accent-green-light); color: var(--accent-green-light); }
+    .action-btn svg { width: 13px; height: 13px; }
+    
+    .transcription-empty { color: var(--accent-green); text-align: center; padding: 1.2rem; font-style: italic; font-size: 0.8rem; opacity: 0.5; }
+    
+    .transcription-entry { display: flex; flex-direction: column; animation: msg-in 0.3s ease; position: relative; }
+    
+    @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .transcription-entry.user { align-items: flex-end; }
+    
+    .transcription-label { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-green); margin-bottom: 0.15rem; padding: 0 0.5rem; opacity: 0.6; }
+    
+    .transcription-bubble {
+      max-width: 85%; padding: 0.55rem 0.8rem; border-radius: 0.9rem;
+      font-size: 0.8rem; line-height: 1.4; position: relative;
+    }
+    
+    .transcription-entry.user .transcription-bubble {
+      background: linear-gradient(135deg, var(--accent-green-dark), var(--accent-green));
+      color: white; border-top-right-radius: 0.2rem;
+    }
+    
+    .transcription-entry.agent .transcription-bubble {
+      background: linear-gradient(135deg, #0D47A1, var(--accent-blue));
+      color: white; border-top-left-radius: 0.2rem;
+    }
+    
+    .bubble-copy-btn {
+      position: absolute; top: 0.25rem; right: 0.25rem;
+      background: rgba(0, 0, 0, 0.3); border: none;
+      color: rgba(255, 255, 255, 0.5); border-radius: 0.25rem;
+      padding: 0.15rem 0.3rem; cursor: pointer; font-size: 0.6rem;
+      transition: all 0.2s; opacity: 0; display: flex; align-items: center; gap: 0.15rem;
+    }
+    
+    .transcription-entry:hover .bubble-copy-btn { opacity: 1; }
+    .bubble-copy-btn:hover { background: rgba(0, 0, 0, 0.5); color: white; }
+    .bubble-copy-btn.copied { background: rgba(102, 187, 106, 0.4); color: var(--accent-green-light); }
+    .bubble-copy-btn svg { width: 11px; height: 11px; }
+    
+    .transcription-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+    
+    /* === PATIENT RECORD === */
+    .patient-form { display: flex; flex-direction: column; gap: 0.5rem; }
+    
+    .form-group { display: flex; flex-direction: column; gap: 0.2rem; }
+    .form-group label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 0.5rem 0.7rem; background: rgba(10, 26, 10, 0.8);
+      border: 1px solid var(--border-color); border-radius: 0.5rem;
+      color: var(--text-primary); font-size: 0.8rem; outline: none;
+      transition: border-color 0.2s; font-family: inherit;
+    }
+    
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-green); box-shadow: 0 0 8px rgba(46, 125, 50, 0.2);
+    }
+    
+    .form-textarea { resize: vertical; min-height: 60px; }
+    .form-select { cursor: pointer; }
+    .form-select option { background: var(--bg-primary); }
+    
+    .form-row { display: flex; gap: 0.5rem; }
+    .form-row .form-group { flex: 1; }
+    
+    .save-btn {
+      width: 100%; padding: 0.6rem; border: none; border-radius: 0.5rem;
+      background: linear-gradient(135deg, var(--accent-green-dark), var(--accent-green));
+      color: white; font-weight: 700; font-size: 0.8rem; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .save-btn:hover { box-shadow: 0 4px 16px rgba(46, 125, 50, 0.4); transform: translateY(-1px); }
+    
+    .patient-card {
+      background: rgba(27, 94, 32, 0.2); border: 1px solid var(--border-color);
+      border-radius: 0.75rem; padding: 0.75rem; animation: msg-in 0.3s ease;
+    }
+    
+    .patient-card h4 { color: var(--accent-green-light); font-size: 0.85rem; margin-bottom: 0.3rem; }
+    .patient-card p { color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; }
+    .patient-card .tag {
+      display: inline-block; padding: 0.15rem 0.5rem; border-radius: 1rem;
+      font-size: 0.6rem; font-weight: 600; margin: 0.15rem 0.15rem 0 0;
+    }
+    .tag.allergy { background: rgba(230, 81, 0, 0.3); color: #FFAB40; border: 1px solid rgba(230, 81, 0, 0.4); }
+    .tag.condition { background: rgba(123, 31, 162, 0.3); color: #CE93D8; border: 1px solid rgba(123, 31, 162, 0.4); }
+    .tag.medication { background: rgba(25, 118, 210, 0.3); color: #90CAF9; border: 1px solid rgba(25, 118, 210, 0.4); }
+    
+    /* === CALCULATOR === */
+    .calc-section {
+      background: rgba(27, 94, 32, 0.15); border: 1px solid var(--border-color);
+      border-radius: 0.75rem; padding: 0.75rem;
+    }
+    
+    .calc-section h4 { color: var(--accent-blue-light); font-size: 0.8rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.3rem; }
+    
+    .calc-result {
+      background: rgba(0, 105, 92, 0.2); border: 1px solid rgba(0, 105, 92, 0.4);
+      border-radius: 0.5rem; padding: 0.6rem; margin-top: 0.4rem;
+      font-size: 0.8rem; color: var(--text-primary);
+    }
+    
+    .calc-result .result-value { font-size: 1.2rem; font-weight: 800; color: var(--accent-green-light); }
+    .calc-result .result-unit { font-size: 0.7rem; color: var(--text-muted); }
+    
+    .calc-btn {
+      width: 100%; padding: 0.5rem; border: 1px solid var(--accent-teal);
+      border-radius: 0.5rem; background: rgba(0, 105, 92, 0.2);
+      color: var(--text-primary); font-weight: 600; font-size: 0.75rem;
+      cursor: pointer; transition: all 0.2s; font-family: inherit;
+      margin-top: 0.4rem;
+    }
+    .calc-btn:hover { background: rgba(0, 105, 92, 0.4); }
+    
+    /* === QUICK REFERENCE === */
+    .ref-card {
+      background: rgba(27, 94, 32, 0.15); border: 1px solid var(--border-color);
+      border-radius: 0.6rem; padding: 0.6rem; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ref-card:hover { background: rgba(27, 94, 32, 0.3); border-color: var(--accent-green); }
+    .ref-card h5 { color: var(--accent-green-light); font-size: 0.78rem; margin-bottom: 0.2rem; }
+    .ref-card p { color: var(--text-secondary); font-size: 0.7rem; line-height: 1.4; }
+    .ref-card .ref-category { font-size: 0.6rem; color: var(--accent-blue-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    /* === PRESCRIPTION HISTORY === */
+    .rx-entry {
+      background: rgba(123, 31, 162, 0.1); border: 1px solid rgba(123, 31, 162, 0.25);
+      border-radius: 0.6rem; padding: 0.6rem; animation: msg-in 0.3s ease;
+    }
+    .rx-entry h5 { color: #CE93D8; font-size: 0.78rem; margin-bottom: 0.2rem; }
+    .rx-entry p { color: var(--text-secondary); font-size: 0.7rem; line-height: 1.4; }
+    .rx-entry .rx-date { font-size: 0.6rem; color: var(--text-muted); margin-top: 0.2rem; }
+    
+    /* === ALERTS === */
+    .alert-banner {
+      padding: 0.5rem 0.75rem; border-radius: 0.6rem;
+      font-size: 0.75rem; display: flex; align-items: center; gap: 0.5rem;
+      animation: msg-in 0.3s ease;
+    }
+    .alert-banner.warning { background: rgba(230, 81, 0, 0.15); border: 1px solid rgba(230, 81, 0, 0.3); color: #FFAB40; }
+    .alert-banner.danger { background: rgba(211, 47, 47, 0.15); border: 1px solid rgba(211, 47, 47, 0.3); color: #EF9A9A; }
+    .alert-banner.info { background: rgba(25, 118, 210, 0.15); border: 1px solid rgba(25, 118, 210, 0.3); color: #90CAF9; }
+    
+    /* === PHARMA INFO === */
+    .pharma-info {
+      background: rgba(13, 31, 13, 0.4); border: 1px solid var(--border-color);
+      border-radius: 0.6rem; padding: 0.75rem;
+    }
+    
+    .pharma-info h3 { color: var(--accent-blue-light); margin-bottom: 0.4rem; font-size: 0.85rem; }
+    .pharma-info ul { margin-left: 1rem; margin-top: 0.3rem; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.6; }
+    
+    /* === TOAST === */
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(100px);
+      background: rgba(27, 94, 32, 0.95); border: 1px solid var(--accent-green);
+      color: white; padding: 0.6rem 1.25rem; border-radius: 2rem;
+      font-size: 0.8rem; z-index: 2000; backdrop-filter: blur(16px);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { border-color: #ef4444; background: rgba(100, 20, 20, 0.95); }
+    .toast.warning { border-color: #FFAB40; background: rgba(120, 60, 0, 0.95); }
+    
+    /* === API KEY DIALOG === */
+    .api-key-prompt {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 1rem; backdrop-filter: blur(8px);
+    }
+    
+    .api-key-dialog {
+      background: linear-gradient(160deg, #0D1F0D, #1B3A1B);
+      border: 1px solid var(--accent-green); border-radius: 1.2rem;
+      padding: 2rem; max-width: 460px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    
+    .api-key-dialog h2 { margin-bottom: 0.6rem; color: var(--accent-blue-light); font-size: 1.2rem; }
+    .api-key-dialog p { margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.5; }
+    
+    .api-key-dialog input {
+      width: 100%; padding: 0.65rem 0.9rem; background: #0A1A0A;
+      border: 1px solid var(--accent-green); border-radius: 0.5rem; color: white;
+      font-size: 0.8rem; margin-bottom: 0.75rem; outline: none; transition: border-color 0.2s;
+    }
+    .api-key-dialog input:focus { border-color: var(--accent-green-light); box-shadow: 0 0 10px rgba(46, 125, 50, 0.25); }
+    
+    .api-key-dialog .dialog-btn {
+      width: 100%; padding: 0.65rem; border: none; border-radius: 0.5rem;
+      background: linear-gradient(135deg, var(--accent-green-dark), var(--accent-green));
+      color: white; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+      font-family: inherit;
+    }
+    .api-key-dialog .dialog-btn:hover { box-shadow: 0 4px 16px rgba(46, 125, 50, 0.35); }
+    
+    /* === MODAL === */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+      display: none; align-items: center; justify-content: center;
+      z-index: 900; padding: 1rem; backdrop-filter: blur(6px);
+    }
+    .modal-overlay.show { display: flex; }
+    
+    .modal {
+      background: linear-gradient(160deg, #0D1F0D, #1B3A1B);
+      border: 1px solid var(--border-color); border-radius: 1rem;
+      padding: 1.5rem; max-width: 500px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); max-height: 80vh; overflow-y: auto;
+    }
+    
+    .modal h2 { color: var(--accent-blue-light); font-size: 1.1rem; margin-bottom: 0.75rem; }
+    .modal-close {
+      float: right; background: none; border: none; color: var(--text-muted);
+      font-size: 1.2rem; cursor: pointer; padding: 0.2rem;
+    }
+    .modal-close:hover { color: white; }
+    
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(46, 125, 50, 0.35); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(46, 125, 50, 0.55); }
+    
+    @media (max-width: 767px) {
+      .sidebar { width: 50px; }
+      .sidebar:hover { width: 50px; }
+      .main-wrapper { margin-left: 50px; }
+      .camera-wrapper { max-width: 100%; }
+      h1 { font-size: 1.1rem; }
+      .status-indicator { padding: 0.3rem 0.6rem; }
+      .panel-tabs { flex-wrap: wrap; }
+      .form-row { flex-direction: column; }
+    }
+  </style>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#10b981">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pharma Expert">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then(reg => console.log('SW registered'))
+          .catch(err => console.log('SW error', err));
+      });
+    }
+  </script>
+
+</head>
+<body>
+  
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">PE</div>
+    
+    <button class="nav-btn active" onclick="switchView('chat')" title="Conversation">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+      <span class="nav-label">Chat</span>
+    </button>
+    
+    <button class="nav-btn" onclick="switchView('patient')" title="Dossier Patient">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+      <span class="nav-label">Patient</span>
+    </button>
+    
+    <button class="nav-btn" onclick="switchView('prescription')" title="Ordonnances">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+      <span class="nav-label">Ordonnances</span>
+    </button>
+    
+    <button class="nav-btn" onclick="switchView('calculator')" title="Calculateurs">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+      <span class="nav-label">Calculateurs</span>
+    </button>
+    
+    <button class="nav-btn" onclick="switchView('reference')" title="Référence">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+      <span class="nav-label">Référence</span>
+    </button>
+    
+    <button class="nav-btn" onclick="switchView('stock')" title="Stock">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+      <span class="nav-label">Stock</span>
+    </button>
+    
+    <div class="nav-divider"></div>
+    
+    <div class="sidebar-bottom">
+      <button class="nav-btn" onclick="exportConversation()" title="Exporter">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+        <span class="nav-label">Exporter</span>
+      </button>
+      <button class="nav-btn" onclick="showSettings()" title="Paramètres">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+        <span class="nav-label">Paramètres</span>
+      </button>
+    </div>
+  </nav>
+  
+  <!-- MAIN -->
+  <div class="main-wrapper">
+    <div class="container">
+      <header>
+        <div class="logo-container">
+          <div class="pharma-logo">PE</div>
+          <div>
+            <h1><span class="pharma">PHARMA</span> <span class="expert">EXPERT</span> <span class="assistant">ASSISTANT</span></h1>
+            <p class="subtitle">Assistant vocal expert en pharmacie clinique</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span class="status-text" id="statusText">IDLE</span>
+          </div>
+          <div class="header-icon">💊</div>
+        </div>
+      </header>
+      
+      <div class="tools-display" id="toolsDisplay"></div>
+      
+      <main>
+        <div class="video-section">
+          <div class="camera-wrapper">
+            <div class="video-container" id="videoContainer">
+              <video id="video" autoplay playsinline muted></video>
+              <div class="scan-line"></div>
+              <div class="video-overlay" id="videoOverlay">
+                <div class="camera-icon">📷</div>
+                <p>Cliquez sur le bouton ci-dessous pour démarrer l'assistance pharmacie</p>
+              </div>
+              <div class="visualizer">
+                <div class="visualizer-core" id="visualizerCore">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                  </svg>
+                </div>
+              </div>
+              <div class="camera-button-area">
+                <button id="controlBtn" class="control-btn start">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span id="btnText">Démarrer</span>
+                </button>
+                <button id="scanBtn" class="control-btn scan" style="display:none">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                  </svg>
+                  <span>Scanner</span>
+                </button>
+              </div>
+              <canvas id="canvas" style="display:none"></canvas>
+            </div>
+          </div>
+          <div class="status-message" id="statusMessage"></div>
+        </div>
+        
+        <div class="right-panel">
+          <div class="panel-container">
+            <!-- TABS -->
+            <div class="panel-tabs">
+              <button class="panel-tab active" data-tab="tab-chat" onclick="switchTab(this)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                Chat
+              </button>
+              <button class="panel-tab" data-tab="tab-patient" onclick="switchTab(this)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                Patient
+              </button>
+              <button class="panel-tab" data-tab="tab-calculator" onclick="switchTab(this)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                Calc
+              </button>
+              <button class="panel-tab" data-tab="tab-reference" onclick="switchTab(this)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                Réf
+              </button>
+            </div>
+            
+            <!-- TAB: CHAT -->
+            <div class="tab-content active" id="tab-chat">
+              <div class="transcription-header">
+                <h3>💊 Conversation</h3>
+                <div class="transcription-actions">
+                  <button class="action-btn" onclick="copyAllConversation()" title="Copier">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                    Copier
+                  </button>
+                  <button class="action-btn delete" onclick="deleteAllConversation()" title="Supprimer">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    Suppr
+                  </button>
+                </div>
+              </div>
+              <div class="transcription-messages" id="transcriptionMessages">
+                <div class="transcription-empty">La transcription apparaîtra ici...</div>
+                <div class="pharma-info">
+                  <h3>💊 Pharma Expert Assistant</h3>
+                  <p style="color:#A5D6A7; font-size:0.75rem;">Je peux vous aider avec :</p>
+                  <ul>
+                    <li>Identification de médicaments (caméra)</li>
+                    <li>Posologie et interactions</li>
+                    <li>Effets secondaires / contre-indications</li>
+                    <li>Analyse d'ordonnances</li>
+                    <li>Calcul de doses pédiatriques</li>
+                    <li>Gestion du stock</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <!-- TAB: PATIENT -->
+            <div class="tab-content" id="tab-patient">
+              <div class="patient-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Nom</label>
+                    <input type="text" class="form-input" id="patientLastName" placeholder="Nom de famille">
+                  </div>
+                  <div class="form-group">
+                    <label>Prénom</label>
+                    <input type="text" class="form-input" id="patientFirstName" placeholder="Prénom">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Âge</label>
+                    <input type="number" class="form-input" id="patientAge" placeholder="Âge" min="0" max="120">
+                  </div>
+                  <div class="form-group">
+                    <label>Poids (kg)</label>
+                    <input type="number" class="form-input" id="patientWeight" placeholder="Poids" min="0" step="0.1">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Allergies connues</label>
+                  <textarea class="form-textarea" id="patientAllergies" placeholder="Ex: Pénicilline, Aspirine, Latex..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Pathologies</label>
+                  <textarea class="form-textarea" id="patientConditions" placeholder="Ex: Diabète type 2, Hypertension, Asthme..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Traitements en cours</label>
+                  <textarea class="form-textarea" id="patientMeds" placeholder="Ex: Metformine 850mg 2x/j, Amlodipine 5mg 1x/j..."></textarea>
+                </div>
+                <button class="save-btn" onclick="savePatient()">💾 Enregistrer le patient</button>
+              </div>
+              <div id="patientRecords"></div>
+            </div>
+            
+            <!-- TAB: CALCULATOR -->
+            <div class="tab-content" id="tab-calculator">
+              <div class="calc-section">
+                <h4>⚖️ Calcul de dose pédiatrique</h4>
+                <div class="form-group">
+                  <label>Médicament</label>
+                  <input type="text" class="form-input" id="calcDrug" placeholder="Ex: Paracétamol">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Poids enfant (kg)</label>
+                    <input type="number" class="form-input" id="calcWeight" placeholder="Kg" min="0" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <label>Dose mg/kg</label>
+                    <input type="number" class="form-input" id="calcDosePerKg" placeholder="mg/kg" min="0" step="0.1">
+                  </div>
+                </div>
+                <button class="calc-btn" onclick="calculateDose()">Calculer la dose</button>
+                <div class="calc-result" id="doseResult" style="display:none">
+                  <div>Dose calculée :</div>
+                  <span class="result-value" id="doseValue">0</span>
+                  <span class="result-unit">mg</span>
+                </div>
+              </div>
+              
+              <div class="calc-section">
+                <h4>📊 Calcul d'IMC</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Poids (kg)</label>
+                    <input type="number" class="form-input" id="bmiWeight" placeholder="Kg" min="0" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <label>Taille (cm)</label>
+                    <input type="number" class="form-input" id="bmiHeight" placeholder="Cm" min="0" step="0.1">
+                  </div>
+                </div>
+                <button class="calc-btn" onclick="calculateBMI()">Calculer l'IMC</button>
+                <div class="calc-result" id="bmiResult" style="display:none">
+                  <div>IMC :</div>
+                  <span class="result-value" id="bmiValue">0</span>
+                  <span class="result-unit" id="bmiCategory"></span>
+                </div>
+              </div>
+              
+              <div class="calc-section">
+                <h4>💉 Dilution de solution</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Concentration initiale (%)</label>
+                    <input type="number" class="form-input" id="dilC1" placeholder="%" min="0" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <label>Concentration finale (%)</label>
+                    <input type="number" class="form-input" id="dilC2" placeholder="%" min="0" step="0.1">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Volume final souhaité (mL)</label>
+                  <input type="number" class="form-input" id="dilV2" placeholder="mL" min="0" step="1">
+                </div>
+                <button class="calc-btn" onclick="calculateDilution()">Calculer la dilution</button>
+                <div class="calc-result" id="dilResult" style="display:none">
+                  <div>Volume de solution concentrée nécessaire :</div>
+                  <span class="result-value" id="dilValue">0</span>
+                  <span class="result-unit">mL</span>
+                  <div style="margin-top:0.3rem;font-size:0.7rem;color:#A5D6A7" id="dilWater"></div>
+                </div>
+              </div>
+              
+              <div class="calc-section">
+                <h4>🔄 Conversion d'unités</h4>
+                <div class="form-group">
+                  <label>Type</label>
+                  <select class="form-select" id="convType">
+                    <option value="mgToG">mg → g</option>
+                    <option value="gToMg">g → mg</option>
+                    <option value="mlToL">mL → L</option>
+                    <option value="lToMl">L → mL</option>
+                    <option value="mcgToMg">mcg → mg</option>
+                    <option value="mgToMcg">mg → mcg</option>
+                    <option value="cToF">°C → °F</option>
+                    <option value="fToC">°F → °C</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Valeur</label>
+                  <input type="number" class="form-input" id="convValue" placeholder="Valeur à convertir" step="any">
+                </div>
+                <button class="calc-btn" onclick="convertUnit()">Convertir</button>
+                <div class="calc-result" id="convResult" style="display:none">
+                  <span class="result-value" id="convOutValue">0</span>
+                  <span class="result-unit" id="convOutUnit"></span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- TAB: REFERENCE -->
+            <div class="tab-content" id="tab-reference">
+              <div class="form-group">
+                <label>Rechercher un médicament</label>
+                <input type="text" class="form-input" id="refSearch" placeholder="Tapez un nom..." oninput="filterReferences()">
+              </div>
+              <div id="refResults">
+                <div class="ref-card" data-search="paracetamol doliprane efferalgan">
+                  <span class="ref-category">Antalgique / Antipyrétique</span>
+                  <h5>Paracétamol (Doliprane, Efferalgan)</h5>
+                  <p>Dose adulte : 500mg-1g, max 4g/j. Intervalle : 4-6h. Attention hépatotoxicité. Contre-indiqué insuffisance hépatique sévère.</p>
+                </div>
+                <div class="ref-card" data-search="ibuprofene nurofen advil">
+                  <span class="ref-category">AINS</span>
+                  <h5>Ibuprofène (Nurofen, Advil)</h5>
+                  <p>Dose adulte : 200-400mg, max 1200mg/j. Contre-indiqué : ulcère gastrique, insuffisance rénale, grossesse ≥6 mois.</p>
+                </div>
+                <div class="ref-card" data-search="amoxicilline clamoxyl">
+                  <span class="ref-category">Antibiotique - Pénicilline</span>
+                  <h5>Amoxicilline (Clamoxyl)</h5>
+                  <p>Dose adulte : 500mg-1g 3x/j. Attention allergie pénicilline. Éruption morbilliforme possible avec EBV.</p>
+                </div>
+                <div class="ref-card" data-search="metformine glucophage">
+                  <span class="ref-category">Antidiabétique - Biguanide</span>
+                  <h5>Metformine (Glucophage)</h5>
+                  <p>Dose : 500-850mg 2-3x/j, max 3g/j. Arrêter avant iodé. Risque acidose lactique. Contre-indiqué : IRC sévère.</p>
+                </div>
+                <div class="ref-card" data-search="omeprazole mopral zoltum">
+                  <span class="ref-category">IPP</span>
+                  <h5>Oméprazole (Mopral, Zoltum)</h5>
+                  <p>Dose : 20mg/j le matin à jeun. Long terme : risque carence Mg, Ca. Interactions : clopidogrel.</p>
+                </div>
+                <div class="ref-card" data-search="atorvastatine tahor">
+                  <span class="ref-category">Statine</span>
+                  <h5>Atorvastatine (Tahor)</h5>
+                  <p>Dose : 10-80mg/j le soir. Risque : myopathie, rhabdomyolyse. CPK si douleurs musculaires. Contre-indiqué : hépatopathie.</p>
+                </div>
+                <div class="ref-card" data-search="amlodipine amlor">
+                  <span class="ref-category">Calcique - Antihypertenseur</span>
+                  <h5>Amlodipine (Amlor)</h5>
+                  <p>Dose : 5-10mg/j. Effets : œdèmes, céphalées, bouffées vasomotrices. Pas de restriction d'âge.</p>
+                </div>
+                <div class="ref-card" data-search="levothyroxine levothyrox">
+                  <span class="ref-category">Hormone thyroïdienne</span>
+                  <h5>Lévothyroxine (Levothyrox)</h5>
+                  <p>Dose : selon TSH. À jeun 30min avant repas. Interactions : IPP, fer, calcium. Adaptation trimestre grossesse.</p>
+                </div>
+                <div class="ref-card" data-search="esomeprazole inexium">
+                  <span class="ref-category">IPP</span>
+                  <h5>Ésoméprazole (Inexium)</h5>
+                  <p>Dose : 20-40mg/j. Même précautions IPP. Isomère S de l'oméprazole. Biodisponibilité supérieure.</p>
+                </div>
+                <div class="ref-card" data-search="losartan cozaar">
+                  <span class="ref-category">ARA II - Antihypertenseur</span>
+                  <h5>Losartan (Cozaar)</h5>
+                  <p>Dose : 50-100mg/j. Contre-indiqué grossesse. Hyperkaliémie possible. Alternative aux IEC si toux.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+  
+  <!-- API KEY DIALOG -->
+  <div class="api-key-prompt" id="apiKeyPrompt" style="display:none">
+    <div class="api-key-dialog">
+      <h2>🔐 Clé API Gemini requise</h2>
+      <p>Entrez votre clé API Gemini pour utiliser Pharma Expert Assistant. Obtenez-la sur <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#66BB6A">Google AI Studio</a>.</p>
+      <input type="password" id="apiKeyInput" placeholder="Entrez votre clé API...">
+      <button onclick="saveApiKey()" class="dialog-btn">Enregistrer</button>
+    </div>
+  </div>
+  
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+      <h2>⚙️ Paramètres</h2>
+      <div class="form-group">
+        <label>Clé API Gemini</label>
+        <input type="password" class="form-input" id="settingsApiKey" placeholder="Clé API actuelle">
+      </div>
+      <div class="form-group" style="margin-top:0.5rem">
+        <label>Voix de l'assistant</label>
+        <select class="form-select" id="settingsVoice">
+          <option value="Kore" selected>Kore (Neutre)</option>
+          <option value="Aoede">Aoede (Féminine)</option>
+          <option value="Charon">Charon (Masculine)</option>
+          <option value="Fenrir">Fenrir (Masculine)</option>
+          <option value="Puck">Puck (Dynamique)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:0.5rem">
+        <label>Fréquence d'envoi vidéo (ms)</label>
+        <input type="number" class="form-input" id="settingsFrameInterval" value="1000" min="500" max="5000" step="100">
+      </div>
+      <button class="save-btn" style="margin-top:1rem" onclick="applySettings()">💾 Appliquer</button>
+      <div style="margin-top:1rem;padding:0.75rem;background:rgba(211,47,47,0.1);border:1px solid rgba(211,47,47,0.3);border-radius:0.5rem;">
+        <p style="font-size:0.75rem;color:#EF9A9A;margin-bottom:0.5rem">⚠️ Zone dangereuse</p>
+        <button class="action-btn delete" onclick="clearAllData()" style="width:100%;justify-content:center">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+          Effacer toutes les données
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GoogleGenAI } from 'https://esm.sh/@google/genai@^1.34.0';
+    
+    // === STATE ===
+    const state = {
+      status: 'IDLE', session: null, mediaStream: null,
+      audioContextIn: null, audioContextOut: null, nextStartTime: 0,
+      activeSources: new Set(), frameInterval: null,
+      currentInputTranscription: '', currentOutputTranscription: '',
+      transcriptions: [], pharmacyItems: [],
+      patients: JSON.parse(localStorage.getItem('pharma_patients') || '[]'),
+      prescriptions: JSON.parse(localStorage.getItem('pharma_prescriptions') || '[]'),
+      isScanning: false,
+      apiKey: localStorage.getItem('gemini_api_key'),
+      voice: localStorage.getItem('pharma_voice') || 'Kore',
+      frameRate: parseInt(localStorage.getItem('pharma_frame_rate') || '1000')
+    };
+    
+    // === ELEMENTS ===
+    const elements = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      statusMessage: document.getElementById('statusMessage'),
+      video: document.getElementById('video'),
+      canvas: document.getElementById('canvas'),
+      videoContainer: document.getElementById('videoContainer'),
+      videoOverlay: document.getElementById('videoOverlay'),
+      visualizerCore: document.getElementById('visualizerCore'),
+      transcriptionMessages: document.getElementById('transcriptionMessages'),
+      toolsDisplay: document.getElementById('toolsDisplay'),
+      controlBtn: document.getElementById('controlBtn'),
+      scanBtn: document.getElementById('scanBtn'),
+      btnText: document.getElementById('btnText'),
+      apiKeyPrompt: document.getElementById('apiKeyPrompt'),
+      apiKeyInput: document.getElementById('apiKeyInput'),
+      toast: document.getElementById('toast'),
+      settingsModal: document.getElementById('settingsModal')
+    };
+    
+    // === TOAST ===
+    let toastTimeout;
+    function showToast(message, isError = false, isWarning = false) {
+      clearTimeout(toastTimeout);
+      elements.toast.textContent = message;
+      elements.toast.className = 'toast' + (isError ? ' error' : isWarning ? ' warning' : '');
+      requestAnimationFrame(() => elements.toast.classList.add('show'));
+      toastTimeout = setTimeout(() => elements.toast.classList.remove('show'), 3000);
+    }
+    
+    // === NAVIGATION ===
+    window.switchView = (view) => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      // Map views to tabs
+      const tabMap = { chat: 'tab-chat', patient: 'tab-patient', prescription: 'tab-chat', calculator: 'tab-calculator', reference: 'tab-reference', stock: 'tab-chat' };
+      const tabBtn = document.querySelector(`[data-tab="${tabMap[view]}"]`);
+      if (tabBtn) switchTab(tabBtn);
+      // Show/hide scan button
+      elements.scanBtn.style.display = (view === 'prescription' || view === 'stock') && state.status !== 'IDLE' ? 'flex' : 'none';
+    };
+    
+    window.switchTab = (btn) => {
+      const tabId = btn.dataset.tab;
+      document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    };
+    
+    // === CONVERSATION ===
+    function formatConversationForExport() {
+      if (!state.transcriptions.length) return '';
+      const lines = [
+        '═══════════════════════════════════════════',
+        '  PHARMA EXPERT ASSISTANT - Rapport',
+        '═══════════════════════════════════════════',
+        `Date: ${new Date().toLocaleString('fr-FR')}`,
+        ''
+      ];
+      if (state.patients.length) {
+        const p = state.patients[state.patients.length - 1];
+        lines.push(`Patient: ${p.firstName} ${p.lastName} | ${p.age} ans | ${p.weight} kg`);
+        if (p.allergies) lines.push(`Allergies: ${p.allergies}`);
+        if (p.conditions) lines.push(`Pathologies: ${p.conditions}`);
+        if (p.medications) lines.push(`Traitements: ${p.medications}`);
+        lines.push('');
+      }
+      lines.push('─── Conversation ───', '');
+      state.transcriptions.forEach(e => {
+        const label = e.role === 'user' ? '👤 Patient/Pharmacien' : '💊 Pharma Expert';
+        lines.push(`${label}:`);
+        lines.push(e.text);
+        lines.push('');
+      });
+      lines.push('═══════════════════════════════════════════');
+      lines.push('⚠️ Ce rapport est fourni à titre informatif.');
+      lines.push('Consultez toujours un professionnel de santé.');
+      return lines.join('\n');
+    }
+    
+    window.copyAllConversation = async () => {
+      if (!state.transcriptions.length) { showToast('Aucune conversation à copier', true); return; }
+      const text = formatConversationForExport();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Conversation copiée dans le presse-papiers');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Conversation copiée');
+      }
+    };
+    
+    window.exportConversation = () => {
+      if (!state.transcriptions.length) { showToast('Aucune conversation à exporter', true); return; }
+      const text = formatConversationForExport();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pharma-rapport-${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Rapport exporté');
+    };
+    
+    window.deleteAllConversation = () => {
+      if (!state.transcriptions.length) { showToast('Aucune conversation à supprimer', true); return; }
+      state.transcriptions = [];
+      state.currentInputTranscription = '';
+      state.currentOutputTranscription = '';
+      updateTranscriptions();
+      showToast('Conversation supprimée');
+    };
+    
+    window.copySingleMessage = async (text, btn) => {
+      try { await navigator.clipboard.writeText(text); } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      btn.classList.add('copied');
+      btn.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`;
+      showToast('Message copié');
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`;
+      }, 2000);
+    };
+    
+    // === AUDIO UTILS ===
+    function encode(bytes) { let b = ''; for (let i = 0; i < bytes.byteLength; i++) b += String.fromCharCode(bytes[i]); return btoa(b); }
+    function decode(b64) { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+    
+    async function decodeAudioData(data, ctx, sr, ch) {
+      const d = new Int16Array(data.buffer), fc = d.length / ch, buf = ctx.createBuffer(ch, fc, sr);
+      for (let c = 0; c < ch; c++) { const cd = buf.getChannelData(c); for (let i = 0; i < fc; i++) cd[i] = d[i * ch + c] / 32768.0; }
+      return buf;
+    }
+    
+    function createPcmBlob(data) {
+      const i16 = new Int16Array(data.length);
+      for (let i = 0; i < data.length; i++) i16[i] = Math.max(-1, Math.min(1, data[i])) * 32767;
+      return { data: encode(new Uint8Array(i16.buffer)), mimeType: 'audio/pcm;rate=16000' };
+    }
+    
+    function blobToBase64(blob) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+    }
+    
+    // === UI UPDATES ===
+    function updateStatus(s) {
+      state.status = s;
+      elements.statusText.textContent = s;
+      elements.statusDot.classList.toggle('active', s !== 'IDLE');
+      elements.statusMessage.className = 'status-message ' + s.toLowerCase();
+      elements.statusMessage.textContent = { 'IDLE': '', 'CONNECTING': 'Connexion...', 'LISTENING': 'Je vous écoute...', 'SPEAKING': 'Pharma Expert parle...', 'ERROR': 'Erreur', 'SCANNING': 'Scan en cours...' }[s] || '';
+      elements.videoContainer.classList.toggle('active', s !== 'IDLE');
+      elements.videoOverlay.style.display = s === 'IDLE' ? 'flex' : 'none';
+      elements.visualizerCore.className = 'visualizer-core';
+      if (s === 'SPEAKING') elements.visualizerCore.classList.add('speaking');
+      if (s === 'LISTENING') elements.visualizerCore.classList.add('listening');
+    }
+    
+    function updateTools() {
+      const h = [];
+      state.pharmacyItems.forEach(d => {
+        const cls = d.category === 'interaction' ? 'interaction' : d.category === 'stock' ? 'stock' : d.category === 'prescription' ? 'prescription' : d.category === 'allergy' ? 'allergy' : 'medication';
+        h.push(`<div class="tool-card ${cls}"><span>💊</span><span>${d.name}</span><span style="color:#A5D6A7">(${d.type || d.category})</span><span class="tool-close" onclick="removePharmacyItem('${d.id}')">×</span></div>`);
+      });
+      elements.toolsDisplay.innerHTML = h.join('');
+    }
+    
+    function updateTranscriptions() {
+      const msgs = elements.transcriptionMessages;
+      if (!state.transcriptions.length) {
+        msgs.innerHTML = `<div class="transcription-empty">La transcription apparaîtra ici...</div>
+          <div class="pharma-info">
+            <h3>💊 Pharma Expert Assistant</h3>
+            <p style="color:#A5D6A7; font-size:0.75rem;">Je peux vous aider avec :</p>
+            <ul>
+              <li>Identification de médicaments (caméra)</li>
+              <li>Posologie et interactions</li>
+              <li>Effets secondaires / contre-indications</li>
+              <li>Analyse d'ordonnances</li>
+              <li>Calcul de doses pédiatriques</li>
+              <li>Gestion du stock</li>
+            </ul>
+          </div>`;
+        return;
+      }
+      msgs.innerHTML = state.transcriptions.map(e => `
+        <div class="transcription-entry ${e.role}">
+          <div class="transcription-label">${e.role === 'user' ? 'Vous' : 'Pharma Expert'}</div>
+          <div class="transcription-bubble">
+            ${e.text}
+            <button class="bubble-copy-btn" onclick="copySingleMessage(\`${e.text.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`, this)" title="Copier">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    
+    function updatePatientRecords() {
+      const el = document.getElementById('patientRecords');
+      if (!state.patients.length) { el.innerHTML = ''; return; }
+      el.innerHTML = state.patients.map(p => `
+        <div class="patient-card">
+          <h4>👤 ${p.firstName} ${p.lastName} | ${p.age} ans | ${p.weight} kg</h4>
+          ${p.allergies ? `<div style="margin-top:0.3rem">${p.allergies.split(',').map(a => `<span class="tag allergy">⚠️ ${a.trim()}</span>`).join('')}</div>` : ''}
+          ${p.conditions ? `<div style="margin-top:0.2rem">${p.conditions.split(',').map(c => `<span class="tag condition">${c.trim()}</span>`).join('')}</div>` : ''}
+          ${p.medications ? `<div style="margin-top:0.2rem">${p.medications.split(',').map(m => `<span class="tag medication">💊 ${m.trim()}</span>`).join('')}</div>` : ''}
+          <p style="margin-top:0.3rem;font-size:0.65rem;color:#66BB6A;opacity:0.6">Enregistré le ${new Date(p.date).toLocaleDateString('fr-FR')}</p>
+        </div>
+      `).join('');
+    }
+    
+    // === PATIENT ===
+    window.savePatient = () => {
+      const patient = {
+        id: Date.now().toString(36),
+        lastName: document.getElementById('patientLastName').value.trim(),
+        firstName: document.getElementById('patientFirstName').value.trim(),
+        age: document.getElementById('patientAge').value,
+        weight: document.getElementById('patientWeight').value,
+        allergies: document.getElementById('patientAllergies').value.trim(),
+        conditions: document.getElementById('patientConditions').value.trim(),
+        medications: document.getElementById('patientMeds').value.trim(),
+        date: new Date().toISOString()
+      };
+      if (!patient.lastName || !patient.firstName) { showToast('Nom et prénom requis', true); return; }
+      state.patients.push(patient);
+      localStorage.setItem('pharma_patients', JSON.stringify(state.patients));
+      updatePatientRecords();
+      showToast(`Patient ${patient.firstName} ${patient.lastName} enregistré`);
+      // Clear form
+      ['patientLastName','patientFirstName','patientAge','patientWeight','patientAllergies','patientConditions','patientMeds'].forEach(id => document.getElementById(id).value = '');
+    };
+    
+    // === CALCULATORS ===
+    window.calculateDose = () => {
+      const drug = document.getElementById('calcDrug').value.trim();
+      const weight = parseFloat(document.getElementById('calcWeight').value);
+      const dosePerKg = parseFloat(document.getElementById('calcDosePerKg').value);
+      if (!weight || !dosePerKg) { showToast('Poids et dose/kg requis', true); return; }
+      const totalDose = weight * dosePerKg;
+      document.getElementById('doseValue').textContent = totalDose.toFixed(1);
+      document.getElementById('doseResult').style.display = 'block';
+      if (drug) {
+        const item = { id: Date.now().toString(36), name: `${drug} - ${totalDose.toFixed(1)}mg`, category: 'calculator', type: `Dose pédiatrique (${weight}kg)` };
+        state.pharmacyItems.push(item);
+        updateTools();
+      }
+      showToast(`Dose calculée : ${totalDose.toFixed(1)} mg`);
+    };
+    
+    window.calculateBMI = () => {
+      const weight = parseFloat(document.getElementById('bmiWeight').value);
+      const height = parseFloat(document.getElementById('bmiHeight').value);
+      if (!weight || !height) { showToast('Poids et taille requis', true); return; }
+      const heightM = height / 100;
+      const bmi = weight / (heightM * heightM);
+      let cat = '';
+      if (bmi < 18.5) cat = 'Insuffisance pondérale';
+      else if (bmi < 25) cat = 'Normal';
+      else if (bmi < 30) cat = 'Surpoids';
+      else cat = 'Obésité';
+      document.getElementById('bmiValue').textContent = bmi.toFixed(1);
+      document.getElementById('bmiCategory').textContent = cat;
+      document.getElementById('bmiResult').style.display = 'block';
+    };
+    
+    window.calculateDilution = () => {
+      const c1 = parseFloat(document.getElementById('dilC1').value);
+      const c2 = parseFloat(document.getElementById('dilC2').value);
+      const v2 = parseFloat(document.getElementById('dilV2').value);
+      if (!c1 || !c2 || !v2 || c2 >= c1) { showToast('Vérifiez les valeurs (C1 > C2)', true); return; }
+      const v1 = (c2 * v2) / c1;
+      const water = v2 - v1;
+      document.getElementById('dilValue').textContent = v1.toFixed(1);
+      document.getElementById('dilWater').textContent = `+ ${water.toFixed(1)} mL de solvant (eau PPI ou NaCl 0.9%)`;
+      document.getElementById('dilResult').style.display = 'block';
+    };
+    
+    window.convertUnit = () => {
+      const type = document.getElementById('convType').value;
+      const val = parseFloat(document.getElementById('convValue').value);
+      if (isNaN(val)) { showToast('Entrez une valeur', true); return; }
+      const conversions = {
+        mgToG: { fn: v => v / 1000, unit: 'g' },
+        gToMg: { fn: v => v * 1000, unit: 'mg' },
+        mlToL: { fn: v => v / 1000, unit: 'L' },
+        lToMl: { fn: v => v * 1000, unit: 'mL' },
+        mcgToMg: { fn: v => v / 1000, unit: 'mg' },
+        mgToMcg: { fn: v => v * 1000, unit: 'mcg' },
+        cToF: { fn: v => (v * 9/5) + 32, unit: '°F' },
+        fToC: { fn: v => (v - 32) * 5/9, unit: '°C' }
+      };
+      const r = conversions[type];
+      document.getElementById('convOutValue').textContent = r.fn(val).toFixed(3);
+      document.getElementById('convOutUnit').textContent = r.unit;
+      document.getElementById('convResult').style.display = 'block';
+    };
+    
+    // === REFERENCE SEARCH ===
+    window.filterReferences = () => {
+      const q = document.getElementById('refSearch').value.toLowerCase().trim();
+      document.querySelectorAll('#refResults .ref-card').forEach(card => {
+        const searchText = (card.dataset.search + ' ' + card.textContent).toLowerCase();
+        card.style.display = !q || searchText.includes(q) ? 'block' : 'none';
+      });
+    };
+    
+    // === SETTINGS ===
+    window.showSettings = () => {
+      document.getElementById('settingsApiKey').value = state.apiKey || '';
+      document.getElementById('settingsVoice').value = state.voice;
+      document.getElementById('settingsFrameInterval').value = state.frameRate;
+      elements.settingsModal.classList.add('show');
+    };
+    
+    window.closeSettings = () => elements.settingsModal.classList.remove('show');
+    
+    window.applySettings = () => {
+      const key = document.getElementById('settingsApiKey').value.trim();
+      if (key) { state.apiKey = key; localStorage.setItem('gemini_api_key', key); }
+      state.voice = document.getElementById('settingsVoice').value;
+      localStorage.setItem('pharma_voice', state.voice);
+      state.frameRate = parseInt(document.getElementById('settingsFrameInterval').value) || 1000;
+      localStorage.setItem('pharma_frame_rate', state.frameRate);
+      closeSettings();
+      showToast('Paramètres enregistrés');
+    };
+    
+    window.clearAllData = () => {
+      if (!confirm('Effacer toutes les données (patients, conversations, prescriptions) ?')) return;
+      state.patients = []; state.prescriptions = []; state.transcriptions = []; state.pharmacyItems = [];
+      localStorage.removeItem('pharma_patients');
+      localStorage.removeItem('pharma_prescriptions');
+      updatePatientRecords(); updateTranscriptions(); updateTools();
+      closeSettings();
+      showToast('Toutes les données ont été effacées', false, true);
+    };
+    
+    // === PHARMACY TOOLS ===
+    async function handleFunctionCall(fc) {
+      if (fc.name === 'identifyMedication') {
+        const med = fc.args.name;
+        const result = { id: Date.now().toString(36), name: med, category: 'medication', type: 'Identifié', dosage: 'Selon prescription' };
+        state.pharmacyItems.push(result);
+        updateTools();
+        return { status: 'success', medication: result, message: `Médicament "${med}" identifié.` };
+      }
+      if (fc.name === 'checkDrugInteraction') {
+        const meds = fc.args.medications.split(',').map(m => m.trim());
+        const item = { id: Date.now().toString(36), name: meds.join(' + '), category: 'interaction', type: 'Interaction' };
+        state.pharmacyItems.push(item);
+        updateTools();
+        return { status: 'success', medications: meds, interactions: `Vérification des interactions entre ${meds.join(' et ')}.` };
+      }
+      if (fc.name === 'checkAllergy') {
+        const allergen = fc.args.allergen;
+        const item = { id: Date.now().toString(36), name: `Allergie: ${allergen}`, category: 'allergy', type: 'Allergie' };
+        state.pharmacyItems.push(item);
+        updateTools();
+        return { status: 'success', allergen, message: `Vérification de l'allergie à ${allergen}.` };
+      }
+      if (fc.name === 'analyzePrescription') {
+        const item = { id: Date.now().toString(36), name: `Ordonnance analysée`, category: 'prescription', type: 'Ordonnance' };
+        state.pharmacyItems.push(item);
+        state.prescriptions.push({ id: item.id, date: new Date().toISOString(), content: fc.args.description || 'Analyse visuelle' });
+        localStorage.setItem('pharma_prescriptions', JSON.stringify(state.prescriptions));
+        updateTools();
+        return { status: 'success', message: 'Ordonnance analysée. Vérification des posologies et interactions en cours.' };
+      }
+      if (fc.name === 'getDosageInfo') {
+        return { status: 'success', medication: fc.args.medication, dosage: 'Posologie selon prescription médicale.' };
+      }
+      if (fc.name === 'getSideEffects') {
+        return { status: 'success', medication: fc.args.medication, sideEffects: 'Consultez la notice ou votre pharmacien.' };
+      }
+      if (fc.name === 'findAlternative') {
+        return { status: 'success', original: fc.args.medication, message: `Recherche d'alternatives à ${fc.args.medication}.` };
+      }
+      if (fc.name === 'listPharmacyStock') {
+        const items = [
+          { id: '1', name: 'Paracétamol 500mg', type: 'Antalgique', category: 'stock' },
+          { id: '2', name: 'Ibuprofène 400mg', type: 'AINS', category: 'stock' },
+          { id: '3', name: 'Amoxicilline 500mg', type: 'Antibiotique', category: 'stock' },
+          { id: '4', name: 'Oméprazole 20mg', type: 'IPP', category: 'stock' },
+          { id: '5', name: 'Metformine 850mg', type: 'Antidiabétique', category: 'stock' },
+          { id: '6', name: 'Atorvastatine 20mg', type: 'Statine', category: 'stock' },
+          { id: '7', name: 'Amlodipine 5mg', type: 'Antihypertenseur', category: 'stock' },
+          { id: '8', name: 'Lévothyrox 75µg', type: 'Thyroïde', category: 'stock' }
+        ];
+        state.pharmacyItems = items;
+        updateTools();
+        return { status: 'success', items, message: 'Stock chargé.' };
+      }
+      if (fc.name === 'checkExpiryDate') {
+        return { status: 'success', medication: fc.args.medication, message: `Vérification de la date de péremption de ${fc.args.medication}.` };
+      }
+      return { error: 'Fonction inconnue' };
+    }
+    
+    window.removePharmacyItem = (id) => { state.pharmacyItems = state.pharmacyItems.filter(d => d.id !== id); updateTools(); };
+    
+    // === SCANNING ===
+    window.toggleScan = () => {
+      state.isScanning = !state.isScanning;
+      elements.videoContainer.classList.toggle('scanning', state.isScanning);
+      elements.scanBtn.classList.toggle('stop', state.isScanning);
+      elements.scanBtn.querySelector('span').textContent = state.isScanning ? 'Stop Scan' : 'Scanner';
+      if (state.isScanning) {
+        showToast('Mode scan activé - Placez le médicament devant la caméra');
+      } else {
+        showToast('Scan arrêté');
+      }
+    };
+    
+    elements.scanBtn.addEventListener('click', window.toggleScan);
+    
+    // === SESSION ===
+    async function startSession() {
+      if (!state.apiKey) { elements.apiKeyPrompt.style.display = 'flex'; return; }
+      try {
+        updateStatus('CONNECTING');
+        state.audioContextIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        state.audioContextOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        state.nextStartTime = 0;
+        const ai = new GoogleGenAI({ apiKey: state.apiKey });
+        state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+        elements.video.srcObject = state.mediaStream;
+        
+        // Build patient context for system instruction
+        let patientContext = '';
+        if (state.patients.length) {
+          const p = state.patients[state.patients.length - 1];
+          patientContext = `\nPatient actuel: ${p.firstName} ${p.lastName}, ${p.age} ans, ${p.weight} kg.${p.allergies ? ` Allergies: ${p.allergies}.` : ''}${p.conditions ? ` Pathologies: ${p.conditions}.` : ''}${p.medications ? ` Traitements en cours: ${p.medications}.` : ''}`;
+        }
+        
+        state.session = await ai.live.connect({
+          model: 'gemini-2.5-flash-native-audio-preview-09-2025',
+          callbacks: {
+            onopen: () => {
+              updateStatus('LISTENING');
+              const src = state.audioContextIn.createMediaStreamSource(state.mediaStream);
+              const sp = state.audioContextIn.createScriptProcessor(4096, 1, 1);
+              sp.onaudioprocess = (e) => { state.session?.sendRealtimeInput({ media: createPcmBlob(e.inputBuffer.getChannelData(0)) }); };
+              src.connect(sp); sp.connect(state.audioContextIn.destination);
+              state.frameInterval = setInterval(() => {
+                if (elements.video.readyState >= 2) {
+                  const ctx = elements.canvas.getContext('2d');
+                  elements.canvas.width = elements.video.videoWidth;
+                  elements.canvas.height = elements.video.videoHeight;
+                  ctx.drawImage(elements.video, 0, 0);
+                  elements.canvas.toBlob(async (blob) => { if (blob) state.session?.sendRealtimeInput({ media: { data: await blobToBase64(blob), mimeType: 'image/jpeg' } }); }, 'image/jpeg', 0.6);
+                }
+              }, state.frameRate);
+            },
+            onmessage: async (msg) => {
+              if (msg.toolCall) for (const fc of msg.toolCall.functionCalls) { const r = await handleFunctionCall(fc); state.session?.sendToolResponse({ functionResponses: { id: fc.id, name: fc.name, response: { result: r } } }); }
+              if (msg.serverContent?.outputTranscription) state.currentOutputTranscription += msg.serverContent.outputTranscription.text;
+              if (msg.serverContent?.inputTranscription) state.currentInputTranscription += msg.serverContent.inputTranscription.text;
+              if (msg.serverContent?.turnComplete) {
+                const u = state.currentInputTranscription.trim(), a = state.currentOutputTranscription.trim();
+                if (u) state.transcriptions.push({ id: Math.random().toString(36).substr(2, 9), role: 'user', text: u, timestamp: Date.now() });
+                if (a) state.transcriptions.push({ id: Math.random().toString(36).substr(2, 9), role: 'agent', text: a, timestamp: Date.now() });
+                updateTranscriptions(); state.currentInputTranscription = ''; state.currentOutputTranscription = ''; updateStatus('LISTENING');
+              }
+              const b64 = msg.serverContent?.modelTurn?.parts[0]?.inlineData?.data;
+              if (b64) {
+                updateStatus('SPEAKING');
+                const ctx = state.audioContextOut; state.nextStartTime = Math.max(state.nextStartTime, ctx.currentTime);
+                const buf = await decodeAudioData(decode(b64), ctx, 24000, 1);
+                const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination);
+                s.addEventListener('ended', () => state.activeSources.delete(s));
+                s.start(state.nextStartTime); state.nextStartTime += buf.duration; state.activeSources.add(s);
+              }
+              if (msg.serverContent?.interrupted) { state.activeSources.forEach(s => s.stop()); state.activeSources.clear(); state.nextStartTime = 0; updateStatus('LISTENING'); }
+            },
+            onerror: (e) => { console.error(e); updateStatus('ERROR'); stopSession(); },
+            onclose: () => stopSession()
+          },
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voice } } },
+            systemInstruction: `Tu es Pharma Expert Assistant, un assistant vocal expert en pharmacie clinique. Tu aides les pharmaciens et patients avec l'identification de médicaments (par la caméra ou par nom), la vérification d'interactions médicamenteuses, la posologie, les effets secondaires, les contre-indications, et la gestion du stock de pharmacie. Tu peux analyser des ordonnances visuellement. Tu as accès aux outils suivants : identifyMedication (identifier un médicament), checkDrugInteraction (vérifier les interactions), checkAllergy (vérifier les allergies croisées), analyzePrescription (analyser une ordonnance), getDosageInfo (posologie), getSideEffects (effets secondaires), findAlternative (trouver un médicament alternatif), listPharmacyStock (lister le stock), checkExpiryDate (vérifier péremption). Tes réponses doivent être précises, techniques mais accessibles. TOUJOURS rappeler de consulter un professionnel de santé. Tes réponses doivent être brèves et concises.${patientContext}`,
+            tools: [{ functionDeclarations: [
+              { name: 'identifyMedication', description: 'Identifie un médicament visuellement ou par nom.', parameters: { type: 'OBJECT', properties: { name: { type: 'STRING', description: 'Nom ou description du médicament' } }, required: ['name'] } },
+              { name: 'checkDrugInteraction', description: 'Vérifie les interactions entre médicaments.', parameters: { type: 'OBJECT', properties: { medications: { type: 'STRING', description: 'Médicaments séparés par virgules' } }, required: ['medications'] } },
+              { name: 'checkAllergy', description: 'Vérifie les allergies croisées.', parameters: { type: 'OBJECT', properties: { allergen: { type: 'STRING', description: 'Substance allergène' } }, required: ['allergen'] } },
+              { name: 'analyzePrescription', description: 'Analyse une ordonnance visible par la caméra.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING', description: 'Description de l\'ordonnance' } }, required: [] } },
+              { name: 'getDosageInfo', description: 'Posologie d\'un médicament.', parameters: { type: 'OBJECT', properties: { medication: { type: 'STRING' }, patientProfile: { type: 'STRING' } }, required: ['medication'] } },
+              { name: 'getSideEffects', description: 'Effets secondaires d\'un médicament.', parameters: { type: 'OBJECT', properties: { medication: { type: 'STRING' } }, required: ['medication'] } },
+              { name: 'findAlternative', description: 'Trouve un médicament alternatif.', parameters: { type: 'OBJECT', properties: { medication: { type: 'STRING' }, reason: { type: 'STRING' } }, required: ['medication'] } },
+              { name: 'listPharmacyStock', description: 'Liste le stock disponible.', parameters: { type: 'OBJECT', properties: {}, required: [] } },
+              { name: 'checkExpiryDate', description: 'Vérifie la date de péremption.', parameters: { type: 'OBJECT', properties: { medication: { type: 'STRING' } }, required: ['medication'] } }
+            ] }],
+            inputAudioTranscription: {},
+            outputAudioTranscription: {}
+          }
+        });
+        elements.scanBtn.style.display = 'flex';
+      } catch (err) { console.error(err); updateStatus('ERROR'); alert('Impossible d\'accéder à la caméra/micro ou de se connecter à l\'API'); }
+    }
+    
+    async function stopSession() {
+      if (state.frameInterval) { clearInterval(state.frameInterval); state.frameInterval = null; }
+      if (state.session) { state.session.close(); state.session = null; }
+      if (state.mediaStream) { state.mediaStream.getTracks().forEach(t => t.stop()); state.mediaStream = null; }
+      if (state.audioContextIn) { await state.audioContextIn.close(); state.audioContextIn = null; }
+      if (state.audioContextOut) { await state.audioContextOut.close(); state.audioContextOut = null; }
+      state.activeSources.forEach(s => s.stop()); state.activeSources.clear();
+      state.isScanning = false;
+      elements.videoContainer.classList.remove('scanning');
+      elements.scanBtn.style.display = 'none';
+      updateStatus('IDLE');
+    }
+    
+    elements.controlBtn.addEventListener('click', async () => {
+      if (state.status === 'IDLE' || state.status === 'ERROR') {
+        elements.controlBtn.disabled = true; await startSession(); elements.controlBtn.disabled = false;
+        elements.controlBtn.className = 'control-btn stop'; elements.btnText.textContent = 'Arrêter';
+        elements.controlBtn.querySelector('svg').outerHTML = `<svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd" /></svg>`;
+      } else {
+        await stopSession();
+        elements.controlBtn.className = 'control-btn start'; elements.btnText.textContent = 'Démarrer';
+        elements.controlBtn.querySelector('svg').outerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`;
+      }
+    });
+    
+    window.saveApiKey = () => { const k = elements.apiKeyInput.value.trim(); if (k) { state.apiKey = k; localStorage.setItem('gemini_api_key', k); elements.apiKeyPrompt.style.display = 'none'; startSession(); } };
+    
+    // === INIT ===
+    updateStatus('IDLE'); updateTools(); updateTranscriptions(); updatePatientRecords();
+  </script>
+</body>
+</html>
